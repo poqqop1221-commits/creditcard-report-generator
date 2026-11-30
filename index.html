@@ -2178,7 +2178,7 @@
         }
       });
 
-      // 使用紀錄回報（背景非同步執行且含逾時保護，不影響主畫面運作）
+      // 使用紀錄回報（免預檢單趟送出＋逾時保護，不影響主畫面運作）
       const WORKER_URL = "https://credit-log.poqqop1221.workers.dev/";
 
       function reportUsage(eventName) {
@@ -2186,11 +2186,13 @@
         try {
           const options = {
             method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ event: eventName })
+            headers: { "Content-Type": "text/plain;charset=utf-8" },
+            body: JSON.stringify({ event: eventName }),
+            keepalive: true,
+            credentials: "omit"
           };
           if (typeof AbortSignal !== "undefined" && typeof AbortSignal.timeout === "function") {
-            options.signal = AbortSignal.timeout(3000);
+            options.signal = AbortSignal.timeout(8000);
           }
           fetch(WORKER_URL, options).catch(() => {});
         } catch (_) {}
