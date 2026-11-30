@@ -2144,12 +2144,14 @@
         if (await copyText(text)) {
           addHistoryRecord(text);
           showToast("已複製到剪貼簿，並儲存至紀錄清單");
+          reportUsage("複製並儲存");
         }
       });
 
       els.copyOnlyBtn.addEventListener("click", async () => {
         if (await copyText(els.reportOutput.value)) {
           showToast("已複製到剪貼簿");
+          reportUsage("僅複製");
         }
       });
 
@@ -2176,10 +2178,29 @@
         }
       });
 
+      // 使用紀錄回報（背景非同步執行且含逾時保護，不影響主畫面運作）
+      const WORKER_URL = "https://credit-log.poqqop1221.workers.dev/";
+
+      function reportUsage(eventName) {
+        if (!WORKER_URL) return;
+        try {
+          const options = {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ event: eventName })
+          };
+          if (typeof AbortSignal !== "undefined" && typeof AbortSignal.timeout === "function") {
+            options.signal = AbortSignal.timeout(3000);
+          }
+          fetch(WORKER_URL, options).catch(() => {});
+        } catch (_) {}
+      }
+
       // 初始化
       syncIncomeModeUI(false);
       renderHistory();
       updateAll();
+      reportUsage("開啟網頁");
     })();
   </script>
 </body>
