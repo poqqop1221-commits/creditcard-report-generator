@@ -1,0 +1,2186 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>信用卡徵信報告產生器</title>
+  <style>
+    :root {
+      --bg: #f1f5f9;
+      --surface: #ffffff;
+      --surface-muted: #f8fafc;
+      --border: #e2e8f0;
+      --border-focus: #2563eb;
+      --text: #0f172a;
+      --text-secondary: #475569;
+      --text-muted: #64748b;
+      --primary: #1e40af;
+      --primary-hover: #1d4ed8;
+      --primary-soft: #eff6ff;
+      --success: #047857;
+      --success-soft: #ecfdf5;
+      --success-border: #a7f3d0;
+      --warning: #b45309;
+      --warning-soft: #fffbeb;
+      --warning-border: #fde68a;
+      --danger: #b91c1c;
+      --danger-soft: #fef2f2;
+      --danger-border: #fecaca;
+      --radius: 12px;
+      --radius-sm: 8px;
+      --shadow: 0 1px 3px rgba(15, 23, 42, 0.08), 0 1px 2px rgba(15, 23, 42, 0.04);
+      --shadow-md: 0 4px 12px rgba(15, 23, 42, 0.08);
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      font-family: "Microsoft JhengHei", "PingFang TC", "Noto Sans TC", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* 頂部導覽列 */
+    .topbar {
+      background: linear-gradient(135deg, #0f172a 0%, #1e3a8a 100%);
+      color: #fff;
+      padding: 16px 24px;
+      box-shadow: var(--shadow-md);
+      position: sticky;
+      top: 0;
+      z-index: 30;
+    }
+
+    .topbar-inner {
+      max-width: 1440px;
+      margin: 0 auto;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .brand-icon {
+      width: 38px;
+      height: 38px;
+      border-radius: 10px;
+      background: rgba(255, 255, 255, 0.14);
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 700;
+      font-size: 16px;
+      letter-spacing: 0.5px;
+    }
+
+    .brand h1 {
+      margin: 0;
+      font-size: 18px;
+      font-weight: 700;
+      letter-spacing: 0.3px;
+    }
+
+    .brand p {
+      margin: 2px 0 0;
+      font-size: 12px;
+      color: #cbd5e1;
+    }
+
+    .topbar-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .mode-switch {
+      display: inline-flex;
+      background: rgba(15, 23, 42, 0.45);
+      padding: 3px;
+      border-radius: 10px;
+      border: 1px solid rgba(255, 255, 255, 0.15);
+    }
+
+    .mode-btn {
+      border: none;
+      background: transparent;
+      color: #cbd5e1;
+      padding: 6px 14px;
+      font-size: 13px;
+      font-weight: 600;
+      border-radius: 7px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      font-family: inherit;
+    }
+
+    .mode-btn.active {
+      background: #ffffff;
+      color: #0f172a;
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.2);
+    }
+
+    .top-select {
+      background: rgba(255, 255, 255, 0.12);
+      color: #ffffff;
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      border-radius: 8px;
+      padding: 7px 12px;
+      font-size: 13px;
+      font-family: inherit;
+      cursor: pointer;
+    }
+
+    .top-select option {
+      color: #0f172a;
+      background: #ffffff;
+    }
+
+    .btn-ghost-light {
+      background: rgba(255, 255, 255, 0.12);
+      color: #fff;
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      border-radius: 8px;
+      padding: 7px 13px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      font-family: inherit;
+      transition: background 0.15s;
+    }
+
+    .btn-ghost-light:hover {
+      background: rgba(255, 255, 255, 0.22);
+    }
+
+    /* 主版面雙欄 */
+    .container {
+      max-width: 1440px;
+      margin: 20px auto 40px;
+      padding: 0 20px;
+      display: grid;
+      grid-template-columns: minmax(420px, 1.15fr) minmax(380px, 0.95fr);
+      gap: 20px;
+      align-items: start;
+    }
+
+    @media (max-width: 1024px) {
+      .container {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    /* 卡片與區段 */
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      padding: 18px 20px;
+      margin-bottom: 16px;
+    }
+
+    .card-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 14px;
+      padding-bottom: 10px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .card-title {
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--text);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin: 0;
+    }
+
+    .step-badge {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 22px;
+      height: 22px;
+      border-radius: 6px;
+      background: var(--primary-soft);
+      color: var(--primary);
+      font-size: 12px;
+      font-weight: 700;
+    }
+
+    .card-hint {
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    /* 表單網格與控制項 */
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+    }
+
+    .grid-3 {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 12px;
+    }
+
+    @media (max-width: 640px) {
+      .grid-2, .grid-3 {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      margin-bottom: 10px;
+    }
+
+    .field:last-child {
+      margin-bottom: 0;
+    }
+
+    .field label {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text-secondary);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+
+    .unit-tag {
+      font-size: 11px;
+      font-weight: 500;
+      color: var(--text-muted);
+      background: var(--surface-muted);
+      padding: 1px 6px;
+      border-radius: 4px;
+      border: 1px solid var(--border);
+    }
+
+    input[type="text"],
+    input[type="number"],
+    select,
+    textarea {
+      width: 100%;
+      padding: 9px 11px;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      font-size: 14px;
+      font-family: inherit;
+      color: var(--text);
+      background: #fff;
+      transition: border-color 0.15s, box-shadow 0.15s;
+    }
+
+    input:focus,
+    select:focus,
+    textarea:focus {
+      outline: none;
+      border-color: var(--border-focus);
+      box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
+    }
+
+    input.num-input {
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* 分段選項 / 按鈕群組 */
+    .seg-group {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 12px;
+    }
+
+    .seg-btn {
+      padding: 6px 12px;
+      font-size: 13px;
+      font-weight: 600;
+      border: 1px solid var(--border);
+      background: var(--surface-muted);
+      color: var(--text-secondary);
+      border-radius: var(--radius-sm);
+      cursor: pointer;
+      font-family: inherit;
+      transition: all 0.15s;
+    }
+
+    .seg-btn:hover {
+      border-color: #94a3b8;
+    }
+
+    .seg-btn.active {
+      background: var(--primary);
+      color: #fff;
+      border-color: var(--primary);
+    }
+
+    /* 信用等級大按鈕 */
+    .grade-grid {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    @media (max-width: 560px) {
+      .grade-grid {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+      }
+    }
+
+    .grade-btn {
+      border: 1.5px solid var(--border);
+      background: var(--surface-muted);
+      border-radius: 10px;
+      padding: 8px 6px;
+      text-align: center;
+      cursor: pointer;
+      font-family: inherit;
+      transition: all 0.15s;
+    }
+
+    .grade-btn .g-letter {
+      display: block;
+      font-size: 16px;
+      font-weight: 800;
+      color: var(--text);
+    }
+
+    .grade-btn .g-dbr {
+      display: block;
+      font-size: 11px;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+
+    .grade-btn:hover {
+      border-color: var(--border-focus);
+      background: var(--primary-soft);
+    }
+
+    .grade-btn.active {
+      border-color: var(--primary);
+      background: var(--primary);
+      color: #fff;
+      box-shadow: 0 2px 6px rgba(30, 64, 175, 0.25);
+    }
+
+    .grade-btn.active .g-letter,
+    .grade-btn.active .g-dbr {
+      color: #fff;
+    }
+
+    /* 快捷膠囊按鈕 */
+    .chip-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 5px;
+    }
+
+    .chip {
+      font-size: 11.5px;
+      padding: 3px 9px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--surface-muted);
+      color: var(--text-secondary);
+      cursor: pointer;
+      font-family: inherit;
+      transition: all 0.12s;
+    }
+
+    .chip:hover {
+      background: var(--primary-soft);
+      border-color: #93c5fd;
+      color: var(--primary);
+    }
+
+    /* 核取方塊行 */
+    .check-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 14px;
+      margin: 8px 0;
+    }
+
+    .check-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 13px;
+      color: var(--text-secondary);
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .check-item input[type="checkbox"] {
+      width: 16px;
+      height: 16px;
+      accent-color: var(--primary);
+      cursor: pointer;
+    }
+
+    /* 子面板 */
+    .sub-box {
+      background: var(--surface-muted);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 12px 14px;
+      margin-top: 10px;
+    }
+
+    .alert-box {
+      border-radius: var(--radius-sm);
+      padding: 11px 14px;
+      font-size: 13px;
+      margin-top: 10px;
+      border: 1px solid transparent;
+    }
+
+    .alert-warning {
+      background: var(--warning-soft);
+      border-color: var(--warning-border);
+      color: var(--warning);
+    }
+
+    .alert-danger {
+      background: var(--danger-soft);
+      border-color: var(--danger-border);
+      color: var(--danger);
+    }
+
+    .alert-success {
+      background: var(--success-soft);
+      border-color: var(--success-border);
+      color: var(--success);
+    }
+
+    /* 右欄黏性預覽 */
+    .sticky-col {
+      position: sticky;
+      top: 84px;
+    }
+
+    @media (max-width: 1024px) {
+      .sticky-col {
+        position: static;
+      }
+    }
+
+    /* DBR 儀表板 */
+    .metrics-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    .metric-box {
+      background: var(--surface-muted);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 10px 12px;
+    }
+
+    .metric-label {
+      font-size: 11.5px;
+      color: var(--text-muted);
+      margin-bottom: 3px;
+    }
+
+    .metric-val {
+      font-size: 17px;
+      font-weight: 800;
+      color: var(--text);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .metric-sub {
+      font-size: 11px;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+
+    .dbr-bar-wrap {
+      margin-bottom: 12px;
+    }
+
+    .dbr-bar-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 12.5px;
+      font-weight: 600;
+      margin-bottom: 6px;
+    }
+
+    .dbr-track {
+      height: 12px;
+      background: #e2e8f0;
+      border-radius: 999px;
+      overflow: hidden;
+      position: relative;
+    }
+
+    .dbr-fill {
+      height: 100%;
+      width: 0%;
+      border-radius: 999px;
+      transition: width 0.25s ease, background-color 0.25s ease;
+    }
+
+    .dbr-limit-marker {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      width: 2px;
+      background: #0f172a;
+      opacity: 0.65;
+    }
+
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+    }
+
+    .pill-ok { background: var(--success-soft); color: var(--success); border: 1px solid var(--success-border); }
+    .pill-warn { background: var(--warning-soft); color: var(--warning); border: 1px solid var(--warning-border); }
+    .pill-bad { background: var(--danger-soft); color: var(--danger); border: 1px solid var(--danger-border); }
+
+    /* 報告輸出區 */
+    .output-textarea {
+      min-height: 175px;
+      font-size: 15px;
+      line-height: 1.75;
+      background: #fcfdff;
+      border: 1.5px solid #cbd5e1;
+      resize: vertical;
+      padding: 14px;
+    }
+
+    .output-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 12px;
+    }
+
+    .btn-primary {
+      flex: 1;
+      min-width: 140px;
+      background: var(--primary);
+      color: #fff;
+      border: none;
+      border-radius: var(--radius-sm);
+      padding: 10px 16px;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+      font-family: inherit;
+      transition: background 0.15s, transform 0.05s;
+    }
+
+    .btn-primary:hover { background: var(--primary-hover); }
+    .btn-primary:active { transform: translateY(1px); }
+
+    .btn-secondary {
+      background: var(--surface-muted);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 10px 14px;
+      font-size: 13.5px;
+      font-weight: 600;
+      cursor: pointer;
+      font-family: inherit;
+    }
+
+    .btn-secondary:hover {
+      background: #e2e8f0;
+    }
+
+    .btn-danger-text {
+      background: transparent;
+      color: var(--danger);
+      border: 1px solid var(--danger-border);
+      border-radius: var(--radius-sm);
+      padding: 6px 10px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      font-family: inherit;
+    }
+
+    /* 歷史紀錄 */
+    .history-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      max-height: 360px;
+      overflow-y: auto;
+    }
+
+    .history-item {
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 10px 12px;
+      background: var(--surface-muted);
+      font-size: 13px;
+    }
+
+    .history-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 6px;
+      gap: 8px;
+    }
+
+    .history-title {
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    .history-time {
+      font-size: 11px;
+      color: var(--text-muted);
+    }
+
+    .history-text {
+      color: var(--text-secondary);
+      line-height: 1.55;
+      word-break: break-all;
+      margin-bottom: 8px;
+    }
+
+    .history-btns {
+      display: flex;
+      gap: 6px;
+    }
+
+    .mini-btn {
+      font-size: 11.5px;
+      padding: 3px 9px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: #fff;
+      color: var(--text-secondary);
+      cursor: pointer;
+      font-family: inherit;
+    }
+
+    .mini-btn:hover {
+      border-color: var(--primary);
+      color: var(--primary);
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    .toast {
+      position: fixed;
+      bottom: 24px;
+      right: 24px;
+      background: #0f172a;
+      color: #fff;
+      padding: 10px 18px;
+      border-radius: 10px;
+      font-size: 13.5px;
+      font-weight: 600;
+      box-shadow: var(--shadow-md);
+      opacity: 0;
+      pointer-events: none;
+      transform: translateY(10px);
+      transition: all 0.2s ease;
+      z-index: 99;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  </style>
+</head>
+<body>
+
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <div class="brand-icon">徵信</div>
+        <div>
+          <h1>信用卡徵信報告產生器</h1>
+          <p>自動計算負債比 (DBR)、信用等級上限檢核 (A:22倍 / B,C:15倍 / D,E:10倍) 與人工審核語句生成</p>
+        </div>
+      </div>
+
+      <div class="topbar-actions">
+        <div class="mode-switch" role="tablist" aria-label="案件類型">
+          <button type="button" class="mode-btn active" data-case-type="primary">正卡申請</button>
+          <button type="button" class="mode-btn" data-case-type="supplementary">純附卡申請</button>
+        </div>
+
+        <select id="presetSelect" class="top-select" title="載入經典範本測試">
+          <option value="">— 載入範例測試 —</option>
+          <option value="salary_a">範例 1：一般受薪 (A級 / 無異常)</option>
+          <option value="retired_cd_manual">範例 2：退休定存認列 ＋ 人工審核 (E級)</option>
+          <option value="retired_avg_revolve">範例 3：退休活存近3M/6M取低 ＋ 動用循環</option>
+          <option value="exceed_grade_dbr">範例 4：逾等級DBR但未逾22倍 (例外核可)</option>
+          <option value="high_card_query">範例 5：延遲＋循環＋近3月新業務查詢</option>
+          <option value="supp_card">範例 6：純附卡申請</option>
+        </select>
+
+        <button type="button" id="resetBtn" class="btn-ghost-light">清空重填</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- 左欄：輸入表單 -->
+    <section id="formColumn">
+
+      <!-- 正卡表單 -->
+      <div id="primaryFormWrap">
+        <!-- 1. 申請人與收入認列 -->
+        <div class="card">
+          <div class="card-header">
+            <h2 class="card-title"><span class="step-badge">1</span>申請人基本資料與收入認列</h2>
+            <span class="card-hint">依財力來源自動套用對應敘述</span>
+          </div>
+
+          <div class="grid-2">
+            <div class="field">
+              <label for="name">申請人姓名</label>
+              <input type="text" id="name" placeholder="例：王大明" />
+            </div>
+            <div class="field">
+              <label for="incomeMode">身分／收入認列方式</label>
+              <select id="incomeMode">
+                <option value="employed">一般受薪（任職於公司／機關）</option>
+                <option value="deposit_avg">活期性存款（近6月/3月平均取低）</option>
+                <option value="time_deposit">定期存款（存滿半年以上）</option>
+                <option value="pension">退休金／退撫金（純月領）</option>
+                <option value="pension_plus">退休金＋活存／基金組合</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- 受僱者狀態／公司 -->
+          <div id="companyRow" class="grid-2">
+            <div class="field">
+              <label for="statusRole">目前狀態</label>
+              <select id="statusRole">
+                <option value="employed">目前任職於（填寫公司）</option>
+                <option value="retired">目前已退休</option>
+                <option value="homemaker">擔任家管</option>
+              </select>
+            </div>
+            <div class="field" id="companyField">
+              <label for="company">公司／任職單位</label>
+              <input type="text" id="company" placeholder="例：範例科技股份有限公司、示範國小" />
+            </div>
+          </div>
+
+          <div id="ownerCheckWrap" class="check-row">
+            <label class="check-item">
+              <input type="checkbox" id="isCompanyOwner" />
+              擔任負責人，且該公司與本行授信往來正常
+            </label>
+          </div>
+
+          <!-- 活期存款平均餘額面板 -->
+          <div id="panelDepositAvg" class="sub-box hidden">
+            <div class="grid-2">
+              <div class="field">
+                <label for="avg6m">活存近六個月平均餘額 <span class="unit-tag">元</span></label>
+                <input type="text" inputmode="numeric" id="avg6m" class="num-input" placeholder="例：650,000" />
+              </div>
+              <div class="field">
+                <label for="avg3m">活存近三個月平均餘額 <span class="unit-tag">元</span></label>
+                <input type="text" inputmode="numeric" id="avg3m" class="num-input" placeholder="例：900,000" />
+              </div>
+            </div>
+            <div class="grid-2" style="margin-top:6px;">
+              <div class="field">
+                <label for="recognizedAnnual">認列年收入 <span class="unit-tag">萬元</span></label>
+                <input type="text" inputmode="numeric" id="recognizedAnnual" class="num-input" value="60" />
+              </div>
+              <div class="field">
+                <label>系統自動比較</label>
+                <div id="avgCompareHint" style="font-size:12.5px; color:var(--primary); padding:8px 0; font-weight:600;">
+                  輸入兩項餘額後自動取較低者
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- 定期存款面板 -->
+          <div id="panelTimeDeposit" class="sub-box hidden">
+            <div class="grid-2">
+              <div class="field">
+                <label for="tdAmount">存滿半年以上定存金額 <span class="unit-tag">萬元</span></label>
+                <input type="text" inputmode="numeric" id="tdAmount" class="num-input" placeholder="例：250" />
+              </div>
+              <div class="field">
+                <label for="tdAnnual">認列年收入 <span class="unit-tag">萬元</span></label>
+                <input type="text" inputmode="numeric" id="tdAnnual" class="num-input" value="60" />
+              </div>
+            </div>
+          </div>
+
+          <!-- 退休金面板 -->
+          <div id="panelPension" class="sub-box hidden">
+            <div class="grid-2">
+              <div class="field">
+                <label for="pensionMonthly">每月退撫金／退休金 <span class="unit-tag">千元</span></label>
+                <input type="text" inputmode="numeric" id="pensionMonthly" class="num-input" placeholder="例：39" />
+              </div>
+              <div class="field" id="pensionExtraField">
+                <label for="pensionExtraDesc">另加認列財力說明（選填）</label>
+                <input type="text" id="pensionExtraDesc" placeholder="例：活存近六個月平均餘額...認列年收60萬元" />
+              </div>
+            </div>
+          </div>
+
+          <!-- 平均月收入（DBR分母） -->
+          <div class="grid-2" style="margin-top:10px;">
+            <div class="field">
+              <label for="monthlyIncome">平均月收入（計算負債比基準） <span class="unit-tag">千元</span></label>
+              <input type="text" inputmode="numeric" id="monthlyIncome" class="num-input" placeholder="例：50（即5萬元）" />
+              <div class="chip-row">
+                <button type="button" class="chip" data-fill-income="50">50千元 (5萬)</button>
+                <button type="button" class="chip" data-fill-income="60">60千元</button>
+                <button type="button" class="chip" data-fill-income="80">80千元</button>
+                <button type="button" class="chip" data-fill-income="100">100千元</button>
+                <button type="button" class="chip" data-fill-income="150">150千元</button>
+              </div>
+            </div>
+            <div class="field">
+              <label>換算月收入（元）</label>
+              <div id="monthlyIncomeYuanDisplay" style="padding:9px 11px; background:var(--surface-muted); border:1px solid var(--border); border-radius:8px; font-weight:700; color:var(--text);">
+                0 元
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 2. 信用卡持有與信用紀錄 -->
+        <div class="card">
+          <div class="card-header">
+            <h2 class="card-title"><span class="step-badge">2</span>持有信用卡與近一年信用紀錄</h2>
+            <span class="card-hint">0家0張自動對應無卡敘述</span>
+          </div>
+
+          <div class="grid-3">
+            <div class="field">
+              <label for="cardBanks">信用卡家數 <span class="unit-tag">家</span></label>
+              <input type="text" inputmode="numeric" id="cardBanks" class="num-input" value="0" />
+            </div>
+            <div class="field">
+              <label for="cardCount">信用卡張數 <span class="unit-tag">張</span></label>
+              <input type="text" inputmode="numeric" id="cardCount" class="num-input" value="0" />
+            </div>
+            <div class="field">
+              <label for="totalCardLimit">總核給額度 <span class="unit-tag">千元</span></label>
+              <input type="text" inputmode="numeric" id="totalCardLimit" class="num-input" value="0" />
+            </div>
+          </div>
+
+          <div class="check-row">
+            <label class="check-item">
+              <input type="checkbox" id="allSuppCards" />
+              皆為附卡（0千元(皆為附卡)）
+            </label>
+            <label class="check-item">
+              <input type="checkbox" id="useNoCardPhrase" />
+              改寫為「目前未持有信用卡，故無信用評分」
+            </label>
+          </div>
+
+          <div class="field" style="margin-top:6px;">
+            <label for="cardNoteSelect">持有張數備註（選填）</label>
+            <select id="cardNoteSelect">
+              <option value="">無特別備註</option>
+              <option value="卡數較高應為客戶蒐集所致">卡數較高應為客戶蒐集所致</option>
+              <option value="卡數相對其收入尚屬正常">卡數相對其收入尚屬正常</option>
+            </select>
+          </div>
+
+          <div class="grid-2" style="margin-top:10px;">
+            <div class="field">
+              <label for="delayCount">信用卡延遲繳款次數（近一年） <span class="unit-tag">次</span></label>
+              <input type="text" inputmode="numeric" id="delayCount" class="num-input" value="0" />
+            </div>
+            <div class="field">
+              <label for="revolveCount">動用循環次數（近一年） <span class="unit-tag">次</span></label>
+              <input type="text" inputmode="numeric" id="revolveCount" class="num-input" value="0" />
+            </div>
+          </div>
+
+          <div id="creditExplainBox" class="sub-box hidden">
+            <div class="field">
+              <label for="creditExplainPreset">延遲／動用循環原因說明</label>
+              <select id="creditExplainPreset">
+                <option value="客戶表示漏收帳單所致，目前繳款正常">客戶表示漏收帳單所致，目前繳款正常</option>
+                <option value="客戶表示消費習慣所致">客戶表示消費習慣所致</option>
+                <option value="客戶表示為漏收帳單及消費習慣所致">客戶表示為漏收帳單及消費習慣所致</option>
+                <option value="custom">自訂原因文字</option>
+                <option value="none">不附帶原因說明</option>
+              </select>
+            </div>
+            <div id="creditExplainCustomWrap" class="field hidden" style="margin-top:6px;">
+              <input type="text" id="creditExplainCustom" placeholder="請輸入原因，例：為客戶未收到帳單所致" />
+            </div>
+          </div>
+
+          <div class="sub-box" style="margin-top:10px;">
+            <div class="grid-2">
+              <div class="field">
+                <label for="queryCount">近三個月新業務查詢次數 <span class="unit-tag">次</span></label>
+                <input type="text" inputmode="numeric" id="queryCount" class="num-input" value="0" />
+              </div>
+              <div class="field" id="queryReasonWrap">
+                <label for="queryReason">新業務查詢原因</label>
+                <input type="text" id="queryReason" placeholder="例：申請信用卡及房貸所致" />
+              </div>
+            </div>
+            <div class="chip-row" id="queryQuickChips">
+              <button type="button" class="chip" data-query-reason="係因申請信用卡及房貸所致">申請信用卡及房貸</button>
+              <button type="button" class="chip" data-query-reason="為房貸申請比價所致">房貸申請比價</button>
+              <button type="button" class="chip" data-query-reason="為申請信貸及信用卡所致">申請信貸及信用卡</button>
+            </div>
+            <div class="check-row" style="margin-top:8px; margin-bottom:0;">
+              <label class="check-item">
+                <input type="checkbox" id="badCreditFlag" />
+                有信用不良／強制停卡等異常（預設皆無）
+              </label>
+              <label class="check-item">
+                <input type="checkbox" id="statementFailFlag" />
+                有存款電子對帳單寄送失敗被列管紀錄
+              </label>
+              <label class="check-item">
+                <input type="checkbox" id="pepFlag" />
+                為政治人物另加填EDD審查表
+              </label>
+            </div>
+          </div>
+        </div>
+
+        <!-- 3. 債務餘額與本次申請額度 -->
+        <div class="card">
+          <div class="card-header">
+            <h2 class="card-title"><span class="step-badge">3</span>無擔保債務餘額與本次申請額度</h2>
+            <span class="card-hint">自動加總並依月收入計算負債比</span>
+          </div>
+
+          <div class="grid-2">
+            <div class="field">
+              <label for="unsecuredDebt">全體金融機構無擔保債務餘額 <span class="unit-tag">元</span></label>
+              <input type="text" inputmode="numeric" id="unsecuredDebt" class="num-input" value="0" placeholder="例：25,000" />
+            </div>
+            <div class="field">
+              <label for="appliedLimit">本次申請額度 <span class="unit-tag">元</span></label>
+              <input type="text" inputmode="numeric" id="appliedLimit" class="num-input" value="100,000" placeholder="例：150,000" />
+              <div class="chip-row">
+                <button type="button" class="chip" data-fill-limit="50000">5萬</button>
+                <button type="button" class="chip" data-fill-limit="100000">10萬</button>
+                <button type="button" class="chip" data-fill-limit="150000">15萬</button>
+                <button type="button" class="chip" data-fill-limit="200000">20萬</button>
+                <button type="button" class="chip" data-fill-limit="250000">25萬</button>
+                <button type="button" class="chip" data-fill-limit="300000">30萬</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 4. 信用等級與人工審核 -->
+        <div class="card">
+          <div class="card-header">
+            <h2 class="card-title"><span class="step-badge">4</span>信用等級、DBR 檢核與人工審核</h2>
+            <span class="card-hint">A:22倍｜B、C:15倍｜D、E:10倍</span>
+          </div>
+
+          <div class="field">
+            <label>評定信用等級</label>
+            <div class="grade-grid" role="radiogroup" aria-label="信用等級">
+              <button type="button" class="grade-btn active" data-grade="A">
+                <span class="g-letter">A 級</span>
+                <span class="g-dbr">上限 22 倍</span>
+              </button>
+              <button type="button" class="grade-btn" data-grade="B">
+                <span class="g-letter">B 級</span>
+                <span class="g-dbr">上限 15 倍</span>
+              </button>
+              <button type="button" class="grade-btn" data-grade="C">
+                <span class="g-letter">C 級</span>
+                <span class="g-dbr">上限 15 倍</span>
+              </button>
+              <button type="button" class="grade-btn" data-grade="D">
+                <span class="g-letter">D 級</span>
+                <span class="g-dbr">上限 10 倍</span>
+              </button>
+              <button type="button" class="grade-btn" data-grade="E">
+                <span class="g-letter">E 級</span>
+                <span class="g-dbr">上限 10 倍</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- 逾該等級 DBR 例外原因區（自動顯示） -->
+          <div id="dbrExceptionBox" class="alert-box alert-warning hidden">
+            <div style="font-weight:700; margin-bottom:6px;" id="dbrExceptionTitle"></div>
+            <div class="field">
+              <label for="dbrExceptionReason">例外核准考量說明（將自動帶入報告結尾）</label>
+              <input type="text" id="dbrExceptionReason" value="考量客戶有正當職業及穩定收入" />
+              <div class="chip-row">
+                <button type="button" class="chip" data-fill-exception="考量客戶有正當職業及穩定收入">正當職業及穩定收入</button>
+                <button type="button" class="chip" data-fill-exception="考量客戶為正式老師有穩定職業及收入">正式老師穩定收入</button>
+                <button type="button" class="chip" data-fill-exception="考量客戶有穩定職業，且本次收入認列較為保守致DBR逾10倍">收入認列保守</button>
+                <button type="button" class="chip" data-fill-exception="考量客戶申請本行房貸，且有穩定職業及收入">申請本行房貸</button>
+                <button type="button" class="chip" data-fill-exception="考量借款人任職於公家機關有穩定收入，為增加客戶黏著度">公家機關黏著度</button>
+              </div>
+            </div>
+          </div>
+
+          <div id="dbrOver22Box" class="alert-box alert-danger hidden"></div>
+
+          <!-- 人工審核設定 -->
+          <div class="field" style="margin-top:12px;">
+            <label for="manualReviewMode">人工審核設定</label>
+            <select id="manualReviewMode">
+              <option value="none">一般件（無須額外人工審核段落）</option>
+              <option value="insufficient">信用資料不足／無聯徵（人工審核表評定核額）</option>
+              <option value="manual_grade_only">僅人工評等（例：人工評等為C級）</option>
+              <option value="over_suggest">逾系統建議額度／例外調高核額說明</option>
+            </select>
+          </div>
+
+          <!-- 信用資料不足人工審核細節 -->
+          <div id="panelManualInsufficient" class="sub-box hidden">
+            <div class="grid-3">
+              <div class="field">
+                <label for="sysSuggestLimit">原系統建議額度 <span class="unit-tag">元</span></label>
+                <input type="text" inputmode="numeric" id="sysSuggestLimit" class="num-input" value="20,000" />
+              </div>
+              <div class="field">
+                <label for="sysSuggestGrade">原系統信用等級</label>
+                <select id="sysSuggestGrade">
+                  <option value="E" selected>E級</option>
+                  <option value="D">D級</option>
+                  <option value="C">C級</option>
+                  <option value="B">B級</option>
+                  <option value="A">A級</option>
+                </select>
+              </div>
+              <div class="field">
+                <label for="manualGrade">人工評定等級</label>
+                <select id="manualGrade">
+                  <option value="E" selected>E級</option>
+                  <option value="D">D級</option>
+                  <option value="C">C級</option>
+                  <option value="B">B級</option>
+                  <option value="A">A級</option>
+                </select>
+              </div>
+            </div>
+            <div class="grid-2" style="margin-top:6px;">
+              <div class="field">
+                <label for="sysReasonType">不足原因寫法</label>
+                <select id="sysReasonType">
+                  <option value="（信用資料不足）">原系統建議額度...（信用資料不足）</option>
+                  <option value="no_jcic">因無聯徵資料，原系統建議額度...</option>
+                  <option value="plain">不加原因說明</option>
+                </select>
+              </div>
+              <div class="field">
+                <label for="manualApproveLimit">擬核給額度 <span class="unit-tag">元</span></label>
+                <input type="text" inputmode="numeric" id="manualApproveLimit" class="num-input" placeholder="留空則同本次申請額度" />
+              </div>
+            </div>
+          </div>
+
+          <!-- 逾建議額度說明 -->
+          <div id="panelOverSuggest" class="sub-box hidden">
+            <div class="field">
+              <label for="overSuggestNote">逾建議額度核准說明</label>
+              <input type="text" id="overSuggestNote" placeholder="例：本次逾建議額度，主係考量客戶於本行台幣定存達600萬，財資歷頗佳..." />
+            </div>
+          </div>
+
+          <!-- 結尾補充註記 -->
+          <div class="field" style="margin-top:12px;">
+            <label for="extraTailNote">結尾補充事項（選填，如附卡、雙卡照會）</label>
+            <input type="text" id="extraTailNote" placeholder="例：本次同時申請附卡供配偶使用。" />
+            <div class="chip-row">
+              <button type="button" class="chip" data-fill-tail="本次另申請附卡供配偶使用">另申請配偶附卡</button>
+              <button type="button" class="chip" data-fill-tail="本次同時申請附卡供兒子使用">另申請兒子附卡</button>
+              <button type="button" class="chip" data-fill-tail="本次另申請附卡供女兒使用">另申請女兒附卡</button>
+              <button type="button" class="chip" data-fill-tail="本次同時申請本行兩張卡片，電話照會皆為本人申請">同時申辦兩卡且已照會</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 純附卡表單 -->
+      <div id="suppFormWrap" class="hidden">
+        <div class="card">
+          <div class="card-header">
+            <h2 class="card-title"><span class="step-badge">附</span>附卡申請專用表單</h2>
+            <span class="card-hint">依正卡持有人與核定額度產生精簡範本</span>
+          </div>
+          <div class="grid-2">
+            <div class="field">
+              <label for="suppName">附卡申請人姓名</label>
+              <input type="text" id="suppName" placeholder="例：陳怡君" />
+            </div>
+            <div class="field">
+              <label for="primaryHolderName">正卡持有人姓名</label>
+              <input type="text" id="primaryHolderName" placeholder="例：王志強" />
+            </div>
+          </div>
+          <div class="grid-2">
+            <div class="field">
+              <label for="suppRelation">與正卡持有人關係</label>
+              <select id="suppRelation">
+                <option value="配偶">配偶</option>
+                <option value="子">子</option>
+                <option value="女">女</option>
+                <option value="兄">兄</option>
+                <option value="弟">弟</option>
+                <option value="姐">姐</option>
+                <option value="妹">妹</option>
+                <option value="父">父</option>
+                <option value="母">母</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="primaryCardLimitWan">正卡核定額度 <span class="unit-tag">萬元</span></label>
+              <input type="text" inputmode="numeric" id="primaryCardLimitWan" class="num-input" placeholder="例：30" />
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 右欄：DBR試算結果 & 報告預覽 & 歷史紀錄 -->
+    <aside class="sticky-col">
+      <!-- DBR 試算儀表板 -->
+      <div class="card" id="dbrDashboardCard">
+        <div class="card-header">
+          <h2 class="card-title">DBR 負債比即時試算</h2>
+          <span id="dbrStatusPill" class="status-pill pill-ok">未逾規定</span>
+        </div>
+
+        <div class="metrics-grid">
+          <div class="metric-box">
+            <div class="metric-label">加計本次合計總餘額</div>
+            <div class="metric-val" id="metricTotalDebt">0 元</div>
+            <div class="metric-sub" id="metricDebtFormula">無擔保 0 + 申請 0</div>
+          </div>
+          <div class="metric-box">
+            <div class="metric-label">報告採計負債比（進位）</div>
+            <div class="metric-val" id="metricDbrCeil">0 倍</div>
+            <div class="metric-sub" id="metricDbrExact">精確值：0.00 倍</div>
+          </div>
+        </div>
+
+        <div class="dbr-bar-wrap">
+          <div class="dbr-bar-head">
+            <span id="dbrBarGradeLabel">目前等級：A 級（內規上限 22 倍）</span>
+            <span id="dbrBarRemainLabel">尚餘額度空間：--</span>
+          </div>
+          <div class="dbr-track">
+            <div class="dbr-fill" id="dbrBarFill"></div>
+            <div class="dbr-limit-marker" id="dbrLimitMarker" title="目前信用等級DBR上限"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 生成報告區 -->
+      <div class="card">
+        <div class="card-header">
+          <h2 class="card-title">產出徵信報告範本</h2>
+          <span id="manualEditBadge" class="card-hint" style="color:var(--primary); font-weight:600;">即時連動產生</span>
+        </div>
+
+        <textarea id="reportOutput" class="output-textarea" spellcheck="false" placeholder="請於左側輸入關鍵數據，系統將即時產生完整徵信報告..."></textarea>
+
+        <div class="output-actions">
+          <button type="button" id="copyBtn" class="btn-primary">一鍵複製報告並儲存紀錄</button>
+          <button type="button" id="copyOnlyBtn" class="btn-secondary">僅複製</button>
+          <button type="button" id="revertBtn" class="btn-secondary hidden">還原為自動產生</button>
+        </div>
+      </div>
+
+      <!-- 本機歷史紀錄 -->
+      <div class="card">
+        <div class="card-header">
+          <h2 class="card-title">已產生紀錄暫存 (<span id="historyCount">0</span>)</h2>
+          <div style="display:flex; gap:6px;">
+            <button type="button" id="exportTxtBtn" class="mini-btn">匯出全部 (.txt)</button>
+            <button type="button" id="clearHistoryBtn" class="btn-danger-text">清空</button>
+          </div>
+        </div>
+        <div id="historyList" class="history-list">
+          <div style="font-size:13px; color:var(--text-muted); text-align:center; padding:16px 0;">
+            點擊「一鍵複製報告並儲存紀錄」後，會自動保留於此方便回查或批次匯出。
+          </div>
+        </div>
+      </div>
+    </aside>
+  </main>
+
+  <div id="toast" class="toast">已複製到剪貼簿</div>
+
+  <script>
+    (function () {
+      "use strict";
+
+      // 各信用等級對應 DBR 上限規則
+      const GRADE_DBR_LIMIT = {
+        A: 22,
+        B: 15,
+        C: 15,
+        D: 10,
+        E: 10
+      };
+
+      const STORAGE_KEY = "credit_report_history_v1";
+
+      // 應用程式狀態
+      let state = {
+        caseType: "primary", // primary | supplementary
+        grade: "A",
+        isManualEdited: false
+      };
+
+      // DOM 參照快取
+      const $ = (id) => document.getElementById(id);
+
+      const els = {
+        modeBtns: document.querySelectorAll(".mode-btn"),
+        presetSelect: $("presetSelect"),
+        resetBtn: $("resetBtn"),
+        primaryFormWrap: $("primaryFormWrap"),
+        suppFormWrap: $("suppFormWrap"),
+        dbrDashboardCard: $("dbrDashboardCard"),
+
+        // 基本資料與收入
+        name: $("name"),
+        incomeMode: $("incomeMode"),
+        statusRole: $("statusRole"),
+        companyField: $("companyField"),
+        company: $("company"),
+        ownerCheckWrap: $("ownerCheckWrap"),
+        isCompanyOwner: $("isCompanyOwner"),
+        panelDepositAvg: $("panelDepositAvg"),
+        avg6m: $("avg6m"),
+        avg3m: $("avg3m"),
+        recognizedAnnual: $("recognizedAnnual"),
+        avgCompareHint: $("avgCompareHint"),
+        panelTimeDeposit: $("panelTimeDeposit"),
+        tdAmount: $("tdAmount"),
+        tdAnnual: $("tdAnnual"),
+        panelPension: $("panelPension"),
+        pensionMonthly: $("pensionMonthly"),
+        pensionExtraField: $("pensionExtraField"),
+        pensionExtraDesc: $("pensionExtraDesc"),
+        monthlyIncome: $("monthlyIncome"),
+        monthlyIncomeYuanDisplay: $("monthlyIncomeYuanDisplay"),
+
+        // 信用卡與信用紀錄
+        cardBanks: $("cardBanks"),
+        cardCount: $("cardCount"),
+        totalCardLimit: $("totalCardLimit"),
+        allSuppCards: $("allSuppCards"),
+        useNoCardPhrase: $("useNoCardPhrase"),
+        cardNoteSelect: $("cardNoteSelect"),
+        delayCount: $("delayCount"),
+        revolveCount: $("revolveCount"),
+        creditExplainBox: $("creditExplainBox"),
+        creditExplainPreset: $("creditExplainPreset"),
+        creditExplainCustomWrap: $("creditExplainCustomWrap"),
+        creditExplainCustom: $("creditExplainCustom"),
+        queryCount: $("queryCount"),
+        queryReasonWrap: $("queryReasonWrap"),
+        queryReason: $("queryReason"),
+        badCreditFlag: $("badCreditFlag"),
+        statementFailFlag: $("statementFailFlag"),
+        pepFlag: $("pepFlag"),
+
+        // 負債與額度
+        unsecuredDebt: $("unsecuredDebt"),
+        appliedLimit: $("appliedLimit"),
+
+        // 等級與人工審核
+        gradeBtns: document.querySelectorAll(".grade-btn"),
+        dbrExceptionBox: $("dbrExceptionBox"),
+        dbrExceptionTitle: $("dbrExceptionTitle"),
+        dbrExceptionReason: $("dbrExceptionReason"),
+        dbrOver22Box: $("dbrOver22Box"),
+        manualReviewMode: $("manualReviewMode"),
+        panelManualInsufficient: $("panelManualInsufficient"),
+        sysSuggestLimit: $("sysSuggestLimit"),
+        sysSuggestGrade: $("sysSuggestGrade"),
+        manualGrade: $("manualGrade"),
+        sysReasonType: $("sysReasonType"),
+        manualApproveLimit: $("manualApproveLimit"),
+        panelOverSuggest: $("panelOverSuggest"),
+        overSuggestNote: $("overSuggestNote"),
+        extraTailNote: $("extraTailNote"),
+
+        // 附卡欄位
+        suppName: $("suppName"),
+        primaryHolderName: $("primaryHolderName"),
+        suppRelation: $("suppRelation"),
+        primaryCardLimitWan: $("primaryCardLimitWan"),
+
+        // 右欄輸出與試算
+        dbrStatusPill: $("dbrStatusPill"),
+        metricTotalDebt: $("metricTotalDebt"),
+        metricDebtFormula: $("metricDebtFormula"),
+        metricDbrCeil: $("metricDbrCeil"),
+        metricDbrExact: $("metricDbrExact"),
+        dbrBarGradeLabel: $("dbrBarGradeLabel"),
+        dbrBarRemainLabel: $("dbrBarRemainLabel"),
+        dbrBarFill: $("dbrBarFill"),
+        dbrLimitMarker: $("dbrLimitMarker"),
+        reportOutput: $("reportOutput"),
+        manualEditBadge: $("manualEditBadge"),
+        copyBtn: $("copyBtn"),
+        copyOnlyBtn: $("copyOnlyBtn"),
+        revertBtn: $("revertBtn"),
+        historyList: $("historyList"),
+        historyCount: $("historyCount"),
+        exportTxtBtn: $("exportTxtBtn"),
+        clearHistoryBtn: $("clearHistoryBtn"),
+        toast: $("toast")
+      };
+
+      // 數值解析：支援帶逗號或空白的數字字串
+      function parseNum(val) {
+        if (val === null || val === undefined) return 0;
+        const cleaned = String(val).replace(/[,，\s]/g, "");
+        const n = Number(cleaned);
+        return Number.isFinite(n) && n >= 0 ? n : 0;
+      }
+
+      // 數值千分位格式化
+      function fmtInt(n) {
+        return Math.round(n).toLocaleString("en-US");
+      }
+
+      // 取得姓氏（用於「爰認列X君年收入」）
+      function getSurname(fullName) {
+        const trimmed = (fullName || "").trim();
+        return trimmed ? trimmed.charAt(0) : "該";
+      }
+
+      // 顯示 Toast 提示
+      let toastTimer = null;
+      function showToast(msg) {
+        els.toast.textContent = msg;
+        els.toast.classList.add("show");
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => els.toast.classList.remove("show"), 2000);
+      }
+
+      // 切換各收入模式對應的子面板與預設月收入
+      function syncIncomeModeUI(autoFillIncome = false) {
+        const mode = els.incomeMode.value;
+        els.panelDepositAvg.classList.toggle("hidden", mode !== "deposit_avg");
+        els.panelTimeDeposit.classList.toggle("hidden", mode !== "time_deposit");
+        els.panelPension.classList.toggle("hidden", mode !== "pension" && mode !== "pension_plus");
+        els.pensionExtraField.classList.toggle("hidden", mode !== "pension_plus");
+
+        const role = els.statusRole.value;
+        els.companyField.classList.toggle("hidden", role !== "employed");
+        els.ownerCheckWrap.classList.toggle("hidden", role !== "employed");
+
+        if (autoFillIncome) {
+          if (mode === "deposit_avg" || mode === "time_deposit") {
+            if (els.statusRole.value === "employed" && !els.company.value.trim()) {
+              els.statusRole.value = "retired";
+              els.companyField.classList.add("hidden");
+              els.ownerCheckWrap.classList.add("hidden");
+            }
+            if (!parseNum(els.monthlyIncome.value)) {
+              els.monthlyIncome.value = "50";
+            }
+          } else if (mode === "pension" || mode === "pension_plus") {
+            els.statusRole.value = "retired";
+            els.companyField.classList.add("hidden");
+            els.ownerCheckWrap.classList.add("hidden");
+          } else if (mode === "employed") {
+            els.statusRole.value = "employed";
+            els.companyField.classList.remove("hidden");
+            els.ownerCheckWrap.classList.remove("hidden");
+          }
+        }
+      }
+
+      // 同步其他條件式顯示面板
+      function syncConditionalUI() {
+        const role = els.statusRole.value;
+        els.companyField.classList.toggle("hidden", role !== "employed");
+        els.ownerCheckWrap.classList.toggle("hidden", role !== "employed");
+
+        const delay = parseNum(els.delayCount.value);
+        const revolve = parseNum(els.revolveCount.value);
+        els.creditExplainBox.classList.toggle("hidden", delay === 0 && revolve === 0);
+        els.creditExplainCustomWrap.classList.toggle("hidden", els.creditExplainPreset.value !== "custom");
+
+        const qCount = parseNum(els.queryCount.value);
+        els.queryReasonWrap.style.opacity = qCount > 0 ? "1" : "0.55";
+
+        const reviewMode = els.manualReviewMode.value;
+        els.panelManualInsufficient.classList.toggle("hidden", reviewMode !== "insufficient");
+        els.panelOverSuggest.classList.toggle("hidden", reviewMode !== "over_suggest");
+      }
+
+      // 核心計算：負債比與 DBR 檢核
+      function calculateDBR() {
+        const monthlyThousand = parseNum(els.monthlyIncome.value);
+        const monthlyYuan = monthlyThousand * 1000;
+        const debt = parseNum(els.unsecuredDebt.value);
+        const applied = parseNum(els.appliedLimit.value);
+        const totalDebt = debt + applied;
+        const limitMultiple = GRADE_DBR_LIMIT[state.grade] || 10;
+
+        let exactRatio = 0;
+        let ceilRatio = 0;
+        if (monthlyYuan > 0) {
+          exactRatio = totalDebt / monthlyYuan;
+          // 避免浮點誤差 (例如 2.0000000000000004 被進位成 3)
+          ceilRatio = totalDebt === 0 ? 0 : Math.ceil(Number(exactRatio.toFixed(6)));
+        }
+
+        const maxAllowedByGrade = monthlyYuan * limitMultiple;
+        const maxAllowedByLaw = monthlyYuan * 22;
+        const remainGrade = maxAllowedByGrade - totalDebt;
+        const remainLaw = maxAllowedByLaw - totalDebt;
+
+        return {
+          monthlyThousand,
+          monthlyYuan,
+          debt,
+          applied,
+          totalDebt,
+          exactRatio,
+          ceilRatio,
+          limitMultiple,
+          remainGrade,
+          remainLaw,
+          isOverGrade: monthlyYuan > 0 && ceilRatio > limitMultiple,
+          isOverLaw: monthlyYuan > 0 && ceilRatio > 22
+        };
+      }
+
+      // 更新右側 DBR 儀表板及提醒框
+      function updateDBRDashboard(calc) {
+        els.monthlyIncomeYuanDisplay.textContent = `${fmtInt(calc.monthlyYuan)} 元`;
+        els.metricTotalDebt.textContent = `${fmtInt(calc.totalDebt)} 元`;
+        els.metricDebtFormula.textContent = `無擔保 ${fmtInt(calc.debt)} + 申請 ${fmtInt(calc.applied)}`;
+        els.metricDbrCeil.textContent = calc.monthlyYuan > 0 ? `${calc.ceilRatio} 倍` : "-- 倍";
+        els.metricDbrExact.textContent = calc.monthlyYuan > 0 ? `精確值：${calc.exactRatio.toFixed(2)} 倍` : "請先輸入平均月收入";
+
+        els.dbrBarGradeLabel.textContent = `目前等級：${state.grade} 級（內規上限 ${calc.limitMultiple} 倍）`;
+
+        if (calc.monthlyYuan > 0) {
+          if (calc.remainGrade >= 0) {
+            els.dbrBarRemainLabel.textContent = `距等級上限尚餘 ${fmtInt(calc.remainGrade)} 元`;
+          } else if (calc.remainLaw >= 0) {
+            els.dbrBarRemainLabel.textContent = `已逾等級上限，距22倍尚餘 ${fmtInt(calc.remainLaw)} 元`;
+          } else {
+            els.dbrBarRemainLabel.textContent = `已超出法定22倍 ${fmtInt(Math.abs(calc.remainLaw))} 元`;
+          }
+        } else {
+          els.dbrBarRemainLabel.textContent = "尚餘額度空間：--";
+        }
+
+        // 進度條以 22 倍為滿格（若超過則 100%）
+        const pct = calc.monthlyYuan > 0 ? Math.min(100, (calc.exactRatio / 22) * 100) : 0;
+        const markerPct = (calc.limitMultiple / 22) * 100;
+        els.dbrBarFill.style.width = `${pct}%`;
+        els.dbrLimitMarker.style.left = `${markerPct}%`;
+
+        // 狀態燈號與提醒面板
+        if (calc.monthlyYuan === 0) {
+          els.dbrBarFill.style.backgroundColor = "#94a3b8";
+          els.dbrStatusPill.className = "status-pill pill-ok";
+          els.dbrStatusPill.textContent = "待輸入月收入";
+          els.dbrExceptionBox.classList.add("hidden");
+          els.dbrOver22Box.classList.add("hidden");
+        } else if (calc.isOverLaw) {
+          els.dbrBarFill.style.backgroundColor = "#dc2626";
+          els.dbrStatusPill.className = "status-pill pill-bad";
+          els.dbrStatusPill.textContent = `逾法定 22 倍（${calc.ceilRatio}倍）`;
+          els.dbrExceptionBox.classList.add("hidden");
+          const maxAddable = Math.max(0, calc.monthlyYuan * 22 - calc.debt);
+          els.dbrOver22Box.classList.remove("hidden");
+          els.dbrOver22Box.innerHTML = `<strong>⚠️ 警告：負債比已達 ${calc.ceilRatio} 倍，超過法定 DBR 22 倍上限！</strong><br>建議將本次申請額度調降至 <strong>${fmtInt(maxAddable)} 元</strong> 以內，或補提其他財力證明。`;
+        } else if (calc.isOverGrade) {
+          els.dbrBarFill.style.backgroundColor = "#d97706";
+          els.dbrStatusPill.className = "status-pill pill-warn";
+          els.dbrStatusPill.textContent = `逾 ${state.grade} 級 ${calc.limitMultiple} 倍，未逾 22 倍`;
+          els.dbrOver22Box.classList.add("hidden");
+          els.dbrExceptionBox.classList.remove("hidden");
+          els.dbrExceptionTitle.textContent = `提醒：目前負債比 ${calc.ceilRatio} 倍，已逾 ${state.grade} 級上限（${calc.limitMultiple}倍），未逾法定 22 倍`;
+        } else {
+          els.dbrBarFill.style.backgroundColor = "#059669";
+          els.dbrStatusPill.className = "status-pill pill-ok";
+          els.dbrStatusPill.textContent = `未逾 DBR ${calc.limitMultiple} 倍，符合規定`;
+          els.dbrExceptionBox.classList.add("hidden");
+          els.dbrOver22Box.classList.add("hidden");
+        }
+      }
+
+      // 產生「收入認列」段落
+      function buildIncomeSection(calc) {
+        const name = els.name.value.trim() || "○○○";
+        const surname = getSurname(name);
+        const role = els.statusRole.value;
+        const company = els.company.value.trim() || "○○股份有限公司";
+        const mode = els.incomeMode.value;
+        const monthlyStr = calc.monthlyThousand > 0 ? `${fmtInt(calc.monthlyThousand)}千元` : "○○千元";
+
+        let statusText = "";
+        if (role === "retired") {
+          statusText = "目前已退休";
+        } else if (role === "homemaker") {
+          statusText = "擔任家管";
+        } else {
+          statusText = `目前任職於${company}`;
+          if (els.isCompanyOwner.checked) {
+            statusText += "擔任負責人，該公司與本行授信往來正常";
+          }
+        }
+
+        if (mode === "employed") {
+          return `申請人${name}${statusText}，平均月收入${monthlyStr}`;
+        }
+
+        if (mode === "deposit_avg") {
+          const v6 = parseNum(els.avg6m.value);
+          const v3 = parseNum(els.avg3m.value);
+          const annual = parseNum(els.recognizedAnnual.value) || 60;
+          let lowerLabel = "三";
+          if (v6 > 0 && v3 > 0) {
+            lowerLabel = v6 <= v3 ? "六" : "三";
+            els.avgCompareHint.textContent = `將自動認列較低之「最近${lowerLabel}個月」(${fmtInt(Math.min(v6, v3))} 元)`;
+          } else {
+            els.avgCompareHint.textContent = "輸入兩項餘額後自動取較低者";
+          }
+          return `申請人${name}${statusText}，經查BIS端末系統，其活期性存款最近六個月平均餘額為${fmtInt(v6)}元、最近三個月平均餘額為${fmtInt(v3)}元，爰以較低之最近${lowerLabel}個月平均餘額認列${surname}君年收入${fmtInt(annual)}萬元，平均月收入${monthlyStr}`;
+        }
+
+        if (mode === "time_deposit") {
+          const td = parseNum(els.tdAmount.value);
+          const annual = parseNum(els.tdAnnual.value) || 60;
+          return `申請人${name}${statusText}，經查BIS端末系統，其有存滿半年定存${fmtInt(td)}萬元，爰認列${surname}君年收入${fmtInt(annual)}萬元，平均月收入${monthlyStr}`;
+        }
+
+        if (mode === "pension") {
+          const pMonth = parseNum(els.pensionMonthly.value) || calc.monthlyThousand;
+          return `申請人${name}${statusText}，每月有退撫金${fmtInt(pMonth)}千元`;
+        }
+
+        // pension_plus
+        const pMonth = parseNum(els.pensionMonthly.value);
+        const extra = els.pensionExtraDesc.value.trim();
+        const extraPart = extra ? `，經查BIS端末系統，${extra}` : "";
+        return `申請人${name}${statusText}，每月有退休金${fmtInt(pMonth)}千元${extraPart}，平均月收入${monthlyStr}`;
+      }
+
+      // 產生「信用卡與信用紀錄」段落
+      function buildCreditHistorySection() {
+        const banks = parseNum(els.cardBanks.value);
+        const cards = parseNum(els.cardCount.value);
+        const limitK = parseNum(els.totalCardLimit.value);
+        const delay = parseNum(els.delayCount.value);
+        const revolve = parseNum(els.revolveCount.value);
+        const qCount = parseNum(els.queryCount.value);
+
+        // 持卡段落
+        let cardPart = "";
+        if (banks === 0 && cards === 0 && els.useNoCardPhrase.checked) {
+          cardPart = "目前未持有信用卡，故無信用評分";
+        } else {
+          const limitDisplay = els.allSuppCards.checked ? "0千元(皆為附卡)" : `${fmtInt(limitK)}千元`;
+          cardPart = `目前合計共持有${banks}家發卡機構之${cards}張信用卡，總核給額度${limitDisplay}`;
+          const cardNote = els.cardNoteSelect.value;
+          if (cardNote) {
+            cardPart += `，${cardNote}`;
+          }
+        }
+
+        // 近一年延遲與循環
+        let recordParts = [];
+        if (delay > 0 && revolve > 0) {
+          recordParts.push(`近一年有${delay}次延遲繳款及${revolve}次動用循環紀錄`);
+        } else if (delay > 0) {
+          recordParts.push(`近一年有${delay}次延遲繳款`);
+          recordParts.push("無動用循環紀錄");
+        } else if (revolve > 0) {
+          recordParts.push("近一年無延遲繳款");
+          recordParts.push(`有動用循環紀錄${revolve}次`);
+        } else {
+          recordParts.push("近一年無延遲繳款");
+        }
+
+        const badText = els.badCreditFlag.checked
+          ? "有信用不良或強制停卡等異常記錄"
+          : "無信用不良及強制停卡等記錄";
+        recordParts.push(badText);
+
+        let recordStr = recordParts.join("、");
+
+        // 若有延遲或動用循環，加上客戶說明
+        if (delay > 0 || revolve > 0) {
+          const preset = els.creditExplainPreset.value;
+          if (preset === "custom") {
+            const custom = els.creditExplainCustom.value.trim();
+            if (custom) recordStr += `，${custom}`;
+          } else if (preset !== "none") {
+            recordStr += `，${preset}`;
+          }
+        }
+
+        // 額外徵信註記
+        if (qCount > 0) {
+          const reason = els.queryReason.value.trim();
+          recordStr += reason
+            ? `，近三個月有${qCount}次新業務查詢紀錄，${reason}`
+            : `，近三個月有${qCount}次新業務查詢紀錄`;
+        }
+        if (els.statementFailFlag.checked) {
+          recordStr += "，有存款電子對帳單寄送失敗被列管紀錄";
+        }
+        if (els.pepFlag.checked) {
+          recordStr += "，為政治人物另加填EDD審查表";
+        }
+
+        return `${cardPart}，${recordStr}`;
+      }
+
+      // 產生「人工審核」段落（若有）
+      function buildManualReviewSection(calc) {
+        const mode = els.manualReviewMode.value;
+        if (mode === "none") return "";
+
+        if (mode === "insufficient") {
+          const sysLimit = parseNum(els.sysSuggestLimit.value) || 20000;
+          const sysGrade = els.sysSuggestGrade.value;
+          const mGrade = els.manualGrade.value;
+          const approveLimit = parseNum(els.manualApproveLimit.value) || calc.applied;
+          const rType = els.sysReasonType.value;
+
+          if (rType === "no_jcic") {
+            return `因無聯徵資料，原系統建議額度${fmtInt(sysLimit)}元、信用等級為${sysGrade}級，經人工審核後，依審核表評定信用等級為${mGrade}級，擬核給信用卡額度為${fmtInt(approveLimit)}元`;
+          }
+          const bracket = rType === "（信用資料不足）" ? "（信用資料不足）" : "";
+          return `原系統建議額度${fmtInt(sysLimit)}元${bracket}、信用等級為${sysGrade}級，經人工審核後，依審核表評定信用等級為${mGrade}級，擬核給信用卡額度為${fmtInt(approveLimit)}元`;
+        }
+
+        if (mode === "manual_grade_only") {
+          return `人工評等為${state.grade}級`;
+        }
+
+        if (mode === "over_suggest") {
+          return els.overSuggestNote.value.trim();
+        }
+
+        return "";
+      }
+
+      // 組合完整正卡報告
+      function buildPrimaryReport(calc) {
+        const incomePart = buildIncomeSection(calc);
+        const creditPart = buildCreditHistorySection();
+        const manualPart = buildManualReviewSection(calc);
+
+        let head = `${incomePart}，${creditPart}`;
+        if (manualPart) {
+          head += `；${manualPart}，`;
+        } else {
+          head += "；";
+        }
+
+        const debtPart = `目前在全體金融機構無擔保債務歸戶總餘額${fmtInt(calc.debt)}元，加計本次信用卡客戶申請額度${fmtInt(calc.applied)}元，合計${fmtInt(calc.totalDebt)}元，負債比為${calc.ceilRatio}倍，信用等級${state.grade}級`;
+
+        let compliancePart = "";
+        if (calc.monthlyYuan === 0) {
+          compliancePart = `未逾DBR${calc.limitMultiple}倍，符合相關規定`;
+        } else if (calc.isOverLaw) {
+          compliancePart = `已逾DBR22倍（負債比${calc.ceilRatio}倍），請調整額度或補提財力`;
+        } else if (calc.isOverGrade) {
+          const exReason = els.dbrExceptionReason.value.trim() || "考量客戶有正當職業及穩定收入";
+          compliancePart = `逾DBR${calc.limitMultiple}倍，${exReason}，本案未逾DBR22倍，符合相關規定`;
+        } else {
+          compliancePart = `未逾DBR${calc.limitMultiple}倍，符合相關規定`;
+        }
+
+        let full = `${head}${debtPart}，${compliancePart}`;
+        const tail = els.extraTailNote.value.trim();
+        if (tail) {
+          const cleanTail = tail.replace(/[。．.]+$/, "");
+          full += `，${cleanTail}`;
+        }
+        return `${full}。`;
+      }
+
+      // 組合純附卡報告
+      function buildSupplementaryReport() {
+        const sName = els.suppName.value.trim() || "○○○";
+        const pName = els.primaryHolderName.value.trim() || "○○○";
+        const rel = els.suppRelation.value;
+        const pLimit = parseNum(els.primaryCardLimitWan.value);
+        return `附卡申請人${sName}為正卡持有人${pName}之${rel}，經查正卡目前使用正常，核定額度為${fmtInt(pLimit)}萬元。`;
+      }
+
+      // 重新運算並更新畫面
+      function updateAll() {
+        syncConditionalUI();
+        const calc = calculateDBR();
+        updateDBRDashboard(calc);
+
+        if (!state.isManualEdited) {
+          els.reportOutput.value = state.caseType === "primary"
+            ? buildPrimaryReport(calc)
+            : buildSupplementaryReport();
+        }
+      }
+
+      // 切換正卡/附卡模式
+      function setCaseType(type) {
+        state.caseType = type;
+        els.modeBtns.forEach((btn) => {
+          btn.classList.toggle("active", btn.dataset.caseType === type);
+        });
+        const isPrimary = type === "primary";
+        els.primaryFormWrap.classList.toggle("hidden", !isPrimary);
+        els.dbrDashboardCard.classList.toggle("hidden", !isPrimary);
+        els.suppFormWrap.classList.toggle("hidden", isPrimary);
+        state.isManualEdited = false;
+        els.revertBtn.classList.add("hidden");
+        els.manualEditBadge.textContent = "即時連動產生";
+        updateAll();
+      }
+
+      // 設定信用等級
+      function setGrade(grade) {
+        state.grade = grade;
+        els.gradeBtns.forEach((btn) => {
+          btn.classList.toggle("active", btn.dataset.grade === grade);
+        });
+        if (els.manualReviewMode.value === "insufficient") {
+          els.manualGrade.value = grade;
+        }
+        updateAll();
+      }
+
+      // 重設表單
+      function resetForm() {
+        state.isManualEdited = false;
+        els.revertBtn.classList.add("hidden");
+        els.manualEditBadge.textContent = "即時連動產生";
+
+        els.name.value = "";
+        els.incomeMode.value = "employed";
+        els.statusRole.value = "employed";
+        els.company.value = "";
+        els.isCompanyOwner.checked = false;
+        els.avg6m.value = "";
+        els.avg3m.value = "";
+        els.recognizedAnnual.value = "60";
+        els.tdAmount.value = "";
+        els.tdAnnual.value = "60";
+        els.pensionMonthly.value = "";
+        els.pensionExtraDesc.value = "";
+        els.monthlyIncome.value = "";
+
+        els.cardBanks.value = "0";
+        els.cardCount.value = "0";
+        els.totalCardLimit.value = "0";
+        els.allSuppCards.checked = false;
+        els.useNoCardPhrase.checked = false;
+        els.cardNoteSelect.value = "";
+        els.delayCount.value = "0";
+        els.revolveCount.value = "0";
+        els.creditExplainPreset.value = "客戶表示漏收帳單所致，目前繳款正常";
+        els.creditExplainCustom.value = "";
+        els.queryCount.value = "0";
+        els.queryReason.value = "";
+        els.badCreditFlag.checked = false;
+        els.statementFailFlag.checked = false;
+        els.pepFlag.checked = false;
+
+        els.unsecuredDebt.value = "0";
+        els.appliedLimit.value = "100,000";
+        setGrade("A");
+        els.dbrExceptionReason.value = "考量客戶有正當職業及穩定收入";
+        els.manualReviewMode.value = "none";
+        els.sysSuggestLimit.value = "20,000";
+        els.sysSuggestGrade.value = "E";
+        els.manualGrade.value = "E";
+        els.sysReasonType.value = "（信用資料不足）";
+        els.manualApproveLimit.value = "";
+        els.overSuggestNote.value = "";
+        els.extraTailNote.value = "";
+
+        els.suppName.value = "";
+        els.primaryHolderName.value = "";
+        els.suppRelation.value = "配偶";
+        els.primaryCardLimitWan.value = "";
+
+        syncIncomeModeUI(false);
+        updateAll();
+      }
+
+      // 內建測試範例（已去識別化之虛構範例）
+      function loadPreset(key) {
+        if (!key) return;
+        resetForm();
+
+        if (key === "salary_a") {
+          setCaseType("primary");
+          els.name.value = "陳小華";
+          els.incomeMode.value = "employed";
+          els.statusRole.value = "employed";
+          els.company.value = "範例國民小學";
+          els.monthlyIncome.value = "88";
+          els.cardBanks.value = "5";
+          els.cardCount.value = "5";
+          els.totalCardLimit.value = "950";
+          els.unsecuredDebt.value = "0";
+          els.appliedLimit.value = "200,000";
+          setGrade("A");
+        } else if (key === "retired_cd_manual") {
+          setCaseType("primary");
+          els.name.value = "王大明";
+          els.incomeMode.value = "time_deposit";
+          els.statusRole.value = "retired";
+          els.tdAmount.value = "250";
+          els.tdAnnual.value = "60";
+          els.monthlyIncome.value = "50";
+          els.cardBanks.value = "1";
+          els.cardCount.value = "1";
+          els.totalCardLimit.value = "100";
+          els.unsecuredDebt.value = "0";
+          els.appliedLimit.value = "100,000";
+          els.manualReviewMode.value = "insufficient";
+          els.sysSuggestLimit.value = "20,000";
+          els.sysSuggestGrade.value = "E";
+          els.manualGrade.value = "E";
+          els.manualApproveLimit.value = "100,000";
+          setGrade("E");
+        } else if (key === "retired_avg_revolve") {
+          setCaseType("primary");
+          els.name.value = "林美玲";
+          els.incomeMode.value = "deposit_avg";
+          els.statusRole.value = "retired";
+          els.avg6m.value = "650,000";
+          els.avg3m.value = "900,000";
+          els.recognizedAnnual.value = "60";
+          els.monthlyIncome.value = "50";
+          els.cardBanks.value = "4";
+          els.cardCount.value = "6";
+          els.totalCardLimit.value = "980";
+          els.revolveCount.value = "1";
+          els.unsecuredDebt.value = "0";
+          els.appliedLimit.value = "150,000";
+          setGrade("E");
+        } else if (key === "exceed_grade_dbr") {
+          setCaseType("primary");
+          els.name.value = "張志明";
+          els.incomeMode.value = "employed";
+          els.statusRole.value = "employed";
+          els.company.value = "甲乙工業股份有限公司";
+          els.monthlyIncome.value = "97";
+          els.cardBanks.value = "3";
+          els.cardCount.value = "4";
+          els.totalCardLimit.value = "286";
+          els.revolveCount.value = "1";
+          els.unsecuredDebt.value = "1,750,000";
+          els.appliedLimit.value = "100,000";
+          els.dbrExceptionReason.value = "考量客戶有正當職業及穩定收入";
+          setGrade("E");
+        } else if (key === "high_card_query") {
+          setCaseType("primary");
+          els.name.value = "李國華";
+          els.incomeMode.value = "employed";
+          els.statusRole.value = "employed";
+          els.company.value = "示範半導體股份有限公司";
+          els.monthlyIncome.value = "167";
+          els.cardBanks.value = "6";
+          els.cardCount.value = "11";
+          els.totalCardLimit.value = "1,960";
+          els.queryCount.value = "3";
+          els.queryReason.value = "為申辦信用卡及房貸所致";
+          els.unsecuredDebt.value = "0";
+          els.appliedLimit.value = "300,000";
+          setGrade("C");
+        } else if (key === "supp_card") {
+          setCaseType("supplementary");
+          els.suppName.value = "陳怡君";
+          els.primaryHolderName.value = "王志強";
+          els.suppRelation.value = "配偶";
+          els.primaryCardLimitWan.value = "30";
+        }
+
+        syncIncomeModeUI(false);
+        updateAll();
+        els.presetSelect.value = "";
+      }
+
+      // 複製文字到剪貼簿（含不支援 Clipboard API 時的降級方案）
+      async function copyText(text) {
+        if (!text.trim()) {
+          showToast("目前沒有可複製的報告內容");
+          return false;
+        }
+        try {
+          await navigator.clipboard.writeText(text);
+          return true;
+        } catch (err) {
+          els.reportOutput.select();
+          document.execCommand("copy");
+          return true;
+        }
+      }
+
+      // 歷史紀錄讀寫
+      function getHistory() {
+        try {
+          return JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]");
+        } catch {
+          return [];
+        }
+      }
+
+      function saveHistory(list) {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(list));
+        renderHistory();
+      }
+
+      function addHistoryRecord(text) {
+        const list = getHistory();
+        const title = state.caseType === "primary"
+          ? `${els.name.value.trim() || "未命名"}（${state.grade}級）`
+          : `附卡-${els.suppName.value.trim() || "未命名"}`;
+        const now = new Date();
+        const timeStr = `${String(now.getHours()).padStart(2, "0")}:${String(now.getMinutes()).padStart(2, "0")}:${String(now.getSeconds()).padStart(2, "0")}`;
+
+        // 避免重複連續存同一筆內容
+        if (list.length > 0 && list[0].text === text) {
+          return;
+        }
+
+        list.unshift({
+          id: Date.now(),
+          title,
+          time: timeStr,
+          text
+        });
+        saveHistory(list.slice(0, 100));
+      }
+
+      function renderHistory() {
+        const list = getHistory();
+        els.historyCount.textContent = list.length;
+
+        if (list.length === 0) {
+          els.historyList.innerHTML = `<div style="font-size:13px; color:var(--text-muted); text-align:center; padding:16px 0;">點擊「一鍵複製報告並儲存紀錄」後，會自動保留於此方便回查或批次匯出。</div>`;
+          return;
+        }
+
+        els.historyList.innerHTML = "";
+        list.forEach((item) => {
+          const div = document.createElement("div");
+          div.className = "history-item";
+          div.innerHTML = `
+            <div class="history-head">
+              <span class="history-title"></span>
+              <span class="history-time"></span>
+            </div>
+            <div class="history-text"></div>
+            <div class="history-btns">
+              <button type="button" class="mini-btn" data-act="copy">複製</button>
+              <button type="button" class="mini-btn" data-act="load">帶入編輯區</button>
+              <button type="button" class="mini-btn" data-act="del">刪除</button>
+            </div>
+          `;
+          div.querySelector(".history-title").textContent = item.title;
+          div.querySelector(".history-time").textContent = item.time;
+          div.querySelector(".history-text").textContent = item.text;
+
+          div.querySelector('[data-act="copy"]').addEventListener("click", async () => {
+            if (await copyText(item.text)) showToast("已複製此筆歷史報告");
+          });
+          div.querySelector('[data-act="load"]').addEventListener("click", () => {
+            state.isManualEdited = true;
+            els.reportOutput.value = item.text;
+            els.revertBtn.classList.remove("hidden");
+            els.manualEditBadge.textContent = "已載入歷史文字（手動模式）";
+          });
+          div.querySelector('[data-act="del"]').addEventListener("click", () => {
+            const next = getHistory().filter((x) => x.id !== item.id);
+            saveHistory(next);
+          });
+
+          els.historyList.appendChild(div);
+        });
+      }
+
+      // 綁定事件
+      els.modeBtns.forEach((btn) => {
+        btn.addEventListener("click", () => setCaseType(btn.dataset.caseType));
+      });
+
+      els.gradeBtns.forEach((btn) => {
+        btn.addEventListener("click", () => setGrade(btn.dataset.grade));
+      });
+
+      els.presetSelect.addEventListener("change", (e) => loadPreset(e.target.value));
+      els.resetBtn.addEventListener("click", resetForm);
+
+      els.incomeMode.addEventListener("change", () => {
+        syncIncomeModeUI(true);
+        updateAll();
+      });
+
+      // 所有表單輸入即時更新
+      const formInputs = document.querySelectorAll("#formColumn input, #formColumn select");
+      formInputs.forEach((el) => {
+        el.addEventListener("input", updateAll);
+        el.addEventListener("change", updateAll);
+      });
+
+      // 快捷按鈕群組
+      document.querySelectorAll("[data-fill-income]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          els.monthlyIncome.value = btn.dataset.fillIncome;
+          updateAll();
+        });
+      });
+
+      document.querySelectorAll("[data-fill-limit]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          els.appliedLimit.value = fmtInt(Number(btn.dataset.fillLimit));
+          updateAll();
+        });
+      });
+
+      document.querySelectorAll("[data-query-reason]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          if (parseNum(els.queryCount.value) === 0) {
+            els.queryCount.value = "3";
+          }
+          els.queryReason.value = btn.dataset.queryReason;
+          updateAll();
+        });
+      });
+
+      document.querySelectorAll("[data-fill-exception]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          els.dbrExceptionReason.value = btn.dataset.fillException;
+          updateAll();
+        });
+      });
+
+      document.querySelectorAll("[data-fill-tail]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          els.extraTailNote.value = btn.dataset.fillTail;
+          updateAll();
+        });
+      });
+
+      // 報告區手動修改偵測
+      els.reportOutput.addEventListener("input", () => {
+        state.isManualEdited = true;
+        els.revertBtn.classList.remove("hidden");
+        els.manualEditBadge.textContent = "已手動微調（暫停自動覆寫）";
+      });
+
+      els.revertBtn.addEventListener("click", () => {
+        state.isManualEdited = false;
+        els.revertBtn.classList.add("hidden");
+        els.manualEditBadge.textContent = "即時連動產生";
+        updateAll();
+      });
+
+      els.copyBtn.addEventListener("click", async () => {
+        const text = els.reportOutput.value;
+        if (await copyText(text)) {
+          addHistoryRecord(text);
+          showToast("已複製到剪貼簿，並儲存至紀錄清單");
+        }
+      });
+
+      els.copyOnlyBtn.addEventListener("click", async () => {
+        if (await copyText(els.reportOutput.value)) {
+          showToast("已複製到剪貼簿");
+        }
+      });
+
+      els.exportTxtBtn.addEventListener("click", () => {
+        const list = getHistory();
+        if (list.length === 0) {
+          showToast("目前沒有歷史紀錄可匯出");
+          return;
+        }
+        const content = list.map((x) => x.text).join("\n\n");
+        const blob = new Blob([content], { type: "text/plain;charset=utf-8" });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = `信用卡徵信報告_${new Date().toISOString().slice(0, 10)}.txt`;
+        a.click();
+        URL.revokeObjectURL(url);
+      });
+
+      els.clearHistoryBtn.addEventListener("click", () => {
+        if (getHistory().length === 0) return;
+        if (confirm("確定要清空所有已產生的紀錄嗎？")) {
+          saveHistory([]);
+        }
+      });
+
+      // 初始化
+      syncIncomeModeUI(false);
+      renderHistory();
+      updateAll();
+    })();
+  </script>
+</body>
+</html>
